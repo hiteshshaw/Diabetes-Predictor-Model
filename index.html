@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlycoPredict AI — Diabetes Risk Assessment</title>
+    <meta name="description" content="Advanced diabetes risk prediction powered by clinical Logistic Regression model trained on Pima Indian dataset.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Animated mesh background -->
+    <div class="bg-mesh">
+        <div class="mesh-blob blob-1"></div>
+        <div class="mesh-blob blob-2"></div>
+        <div class="mesh-blob blob-3"></div>
+        <div class="mesh-blob blob-4"></div>
+        <canvas id="grid-canvas"></canvas>
+    </div>
+
+    <!-- App Shell -->
+    <div class="app-shell">
+
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">GlycoPredict</span>
+                    <span class="brand-badge">AI</span>
+                </div>
+            </div>
+            <div class="topbar-center">
+                <div class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span>Model Active</span>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="algo-chip">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    Logistic Regression
+                </div>
+                <div class="dataset-chip">Pima Dataset · 768 records</div>
+            </div>
+        </header>
+
+        <!-- Metrics Strip -->
+        <div class="metrics-strip">
+            <div class="metric-pill" id="pill-accuracy">
+                <span class="pill-label">Accuracy</span>
+                <span class="pill-value" id="m-accuracy">81.8%</span>
+                <div class="pill-bar"><div class="pill-fill" style="width:81.8%;--c:var(--teal)"></div></div>
+            </div>
+            <div class="metric-pill" id="pill-precision">
+                <span class="pill-label">Precision</span>
+                <span class="pill-value" id="m-precision">77.0%</span>
+                <div class="pill-bar"><div class="pill-fill" style="width:77%;--c:var(--violet)"></div></div>
+            </div>
+            <div class="metric-pill" id="pill-recall">
+                <span class="pill-label">Recall</span>
+                <span class="pill-value" id="m-recall">69.0%</span>
+                <div class="pill-bar"><div class="pill-fill" style="width:69%;--c:var(--amber)"></div></div>
+            </div>
+            <div class="metric-pill" id="pill-f1">
+                <span class="pill-label">F1 Score</span>
+                <span class="pill-value" id="m-f1">73.0%</span>
+                <div class="pill-bar"><div class="pill-fill" style="width:73%;--c:var(--rose)"></div></div>
+            </div>
+            <div class="metric-pill metric-pill-wide">
+                <span class="pill-label">Confusion Matrix</span>
+                <div class="mini-cm" id="mini-cm">
+                    <div class="cm-cell cm-tp" title="True Negative">89</div>
+                    <div class="cm-cell cm-fp" title="False Positive">11</div>
+                    <div class="cm-cell cm-fn" title="False Negative">17</div>
+                    <div class="cm-cell cm-tn" title="True Positive">37</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Left Panel: Input Form -->
+            <aside class="panel panel-inputs">
+                <div class="panel-header">
+                    <div class="panel-title-group">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="panel-icon"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <h2>Patient Diagnostics</h2>
+                    </div>
+                    <span class="panel-subtitle">8 clinical markers</span>
+                </div>
+
+                <form id="predictor-form" autocomplete="off">
+
+                    <!-- Pregnancies -->
+                    <div class="field-group" data-field="pregnancies">
+                        <div class="field-row">
+                            <label>Pregnancies</label>
+                            <div class="field-value-box">
+                                <input type="number" id="pregnancies-num" class="num-input" min="0" max="20" step="1" value="1">
+                                <span class="field-unit">times</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="pregnancies" min="0" max="20" step="1" value="1" class="styled-range">
+                            <div class="slider-fill-track" id="pregnancies-track"></div>
+                        </div>
+                        <div class="field-hint">Number of times pregnant</div>
+                    </div>
+
+                    <!-- Glucose -->
+                    <div class="field-group" data-field="glucose">
+                        <div class="field-row">
+                            <label>Glucose</label>
+                            <div class="field-value-box">
+                                <input type="number" id="glucose-num" class="num-input" min="0" max="300" step="1" value="110">
+                                <span class="field-unit">mg/dL</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="glucose" min="0" max="300" step="1" value="110" class="styled-range">
+                            <div class="slider-fill-track" id="glucose-track"></div>
+                        </div>
+                        <div class="field-hint" id="glucose-hint">Normal (&lt;140 mg/dL)</div>
+                    </div>
+
+                    <!-- Blood Pressure -->
+                    <div class="field-group" data-field="bloodPressure">
+                        <div class="field-row">
+                            <label>Blood Pressure</label>
+                            <div class="field-value-box">
+                                <input type="number" id="bloodPressure-num" class="num-input" min="0" max="200" step="1" value="70">
+                                <span class="field-unit">mmHg</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="bloodPressure" min="0" max="200" step="1" value="70" class="styled-range">
+                            <div class="slider-fill-track" id="bloodPressure-track"></div>
+                        </div>
+                        <div class="field-hint" id="bp-hint">Diastolic · Normal (60–80)</div>
+                    </div>
+
+                    <!-- Skin Thickness -->
+                    <div class="field-group" data-field="skinThickness">
+                        <div class="field-row">
+                            <label>Skin Thickness</label>
+                            <div class="field-value-box">
+                                <input type="number" id="skinThickness-num" class="num-input" min="0" max="99" step="1" value="20">
+                                <span class="field-unit">mm</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="skinThickness" min="0" max="99" step="1" value="20" class="styled-range">
+                            <div class="slider-fill-track" id="skinThickness-track"></div>
+                        </div>
+                        <div class="field-hint">Triceps skinfold · 0 = auto-impute</div>
+                    </div>
+
+                    <!-- Insulin -->
+                    <div class="field-group" data-field="insulin">
+                        <div class="field-row">
+                            <label>Insulin</label>
+                            <div class="field-value-box">
+                                <input type="number" id="insulin-num" class="num-input" min="0" max="846" step="1" value="79">
+                                <span class="field-unit">μU/ml</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="insulin" min="0" max="846" step="1" value="79" class="styled-range">
+                            <div class="slider-fill-track" id="insulin-track"></div>
+                        </div>
+                        <div class="field-hint">2-hr serum · 0 = auto-impute</div>
+                    </div>
+
+                    <!-- BMI -->
+                    <div class="field-group" data-field="bmi">
+                        <div class="field-row">
+                            <label>BMI</label>
+                            <div class="field-value-box">
+                                <input type="number" id="bmi-num" class="num-input" min="0" max="70" step="0.1" value="26.5">
+                                <span class="field-unit">kg/m²</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="bmi" min="0" max="70" step="0.1" value="26.5" class="styled-range">
+                            <div class="slider-fill-track" id="bmi-track"></div>
+                        </div>
+                        <div class="field-hint" id="bmi-hint">Normal (18.5–24.9)</div>
+                    </div>
+
+                    <!-- Diabetes Pedigree Function -->
+                    <div class="field-group" data-field="dpf">
+                        <div class="field-row">
+                            <label>Pedigree Score</label>
+                            <div class="field-value-box">
+                                <input type="number" id="diabetesPedigreeFunction-num" class="num-input" min="0.08" max="2.5" step="0.01" value="0.35">
+                                <span class="field-unit">score</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="diabetesPedigreeFunction" min="0.08" max="2.5" step="0.01" value="0.35" class="styled-range">
+                            <div class="slider-fill-track" id="dpf-track"></div>
+                        </div>
+                        <div class="field-hint">Genetic likelihood (0.08–2.5)</div>
+                    </div>
+
+                    <!-- Age -->
+                    <div class="field-group" data-field="age">
+                        <div class="field-row">
+                            <label>Age</label>
+                            <div class="field-value-box">
+                                <input type="number" id="age-num" class="num-input" min="21" max="90" step="1" value="30">
+                                <span class="field-unit">yrs</span>
+                            </div>
+                        </div>
+                        <div class="slider-track-wrapper">
+                            <input type="range" id="age" min="21" max="90" step="1" value="30" class="styled-range">
+                            <div class="slider-fill-track" id="age-track"></div>
+                        </div>
+                        <div class="field-hint">Patient age in years</div>
+                    </div>
+
+                    <!-- Predict Button -->
+                    <button type="submit" class="predict-btn" id="submit-btn">
+                        <span class="predict-btn-glow"></span>
+                        <span class="predict-btn-content">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            Run Prediction
+                        </span>
+                    </button>
+
+                </form>
+            </aside>
+
+            <!-- Right Panel: Results -->
+            <section class="panel panel-results" id="results-panel">
+
+                <!-- STATE: IDLE -->
+                <div class="result-view" id="view-idle">
+                    <div class="idle-visual">
+                        <div class="idle-orb">
+                            <div class="idle-orb-ring ring-1"></div>
+                            <div class="idle-orb-ring ring-2"></div>
+                            <div class="idle-orb-ring ring-3"></div>
+                            <svg class="idle-orb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3>Awaiting Patient Data</h3>
+                    <p>Configure the clinical markers on the left and run the Logistic Regression model to generate a personalised diabetes risk score.</p>
+                    <div class="idle-pills">
+                        <span class="idle-pill">📊 82% Accuracy</span>
+                        <span class="idle-pill">🧬 8 Features</span>
+                        <span class="idle-pill">⚡ Instant Results</span>
+                    </div>
+                </div>
+
+                <!-- STATE: LOADING -->
+                <div class="result-view hidden" id="view-loading">
+                    <div class="dna-loader">
+                        <div class="dna-strand">
+                            <span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                    </div>
+                    <h3 id="loading-title">Preprocessing Features</h3>
+                    <div class="loading-steps">
+                        <div class="load-step active" id="ls-1">
+                            <div class="ls-dot"></div>
+                            <span>Applying median imputation</span>
+                        </div>
+                        <div class="load-step" id="ls-2">
+                            <div class="ls-dot"></div>
+                            <span>StandardScaler normalization</span>
+                        </div>
+                        <div class="load-step" id="ls-3">
+                            <div class="ls-dot"></div>
+                            <span>Logistic Regression inference</span>
+                        </div>
+                        <div class="load-step" id="ls-4">
+                            <div class="ls-dot"></div>
+                            <span>Generating clinical report</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATE: RESULT -->
+                <div class="result-view hidden" id="view-result">
+
+                    <!-- Risk Gauge -->
+                    <div class="gauge-section">
+                        <div class="gauge-container" id="gauge-container">
+                            <svg class="gauge-svg" viewBox="0 0 220 130">
+                                <!-- Background arc -->
+                                <path class="gauge-bg-arc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke-width="18" stroke-linecap="round"/>
+                                <!-- Colored fill arc -->
+                                <path class="gauge-fill-arc" id="gauge-fill" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke-width="18" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283"/>
+                                <!-- Tick marks -->
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(-90, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(-67.5, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(-45, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(-22.5, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(0, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(22.5, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(45, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(67.5, 110, 110)"/>
+                                <line class="gauge-tick" x1="110" y1="20" x2="110" y2="34" transform="rotate(90, 110, 110)"/>
+                                <!-- Needle -->
+                                <line class="gauge-needle" id="gauge-needle" x1="110" y1="110" x2="110" y2="32" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90, 110, 110)"/>
+                                <circle class="gauge-hub" cx="110" cy="110" r="6"/>
+                            </svg>
+                            <div class="gauge-center-text">
+                                <div class="gauge-pct" id="gauge-pct">0%</div>
+                                <div class="gauge-label">Risk Score</div>
+                            </div>
+                        </div>
+
+                        <div class="risk-verdict" id="risk-verdict">
+                            <div class="verdict-badge" id="verdict-badge">
+                                <span id="verdict-icon">⚠️</span>
+                                <span id="verdict-text">HIGH RISK</span>
+                            </div>
+                            <p id="verdict-desc">Loading description...</p>
+                        </div>
+                    </div>
+
+                    <!-- Risk Factor Breakdown -->
+                    <div class="breakdown-section">
+                        <div class="breakdown-header">
+                            <span>Risk Factor Analysis</span>
+                        </div>
+                        <div class="breakdown-bars" id="breakdown-bars">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Clinical Recommendations -->
+                    <div class="recs-section">
+                        <div class="recs-header">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                            Clinical Recommendations
+                        </div>
+                        <ul class="recs-list" id="recs-list"></ul>
+                        <div class="diagnostic-summary" id="diagnostic-summary">
+                            <h3>Diagnostic Summary</h3>
+                            <p id="summary-text">Awaiting prediction...</p>
+                        </div>
+                    </div>
+
+                    <!-- Reset -->
+                    <button class="reset-btn" id="reset-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                        New Assessment
+                    </button>
+
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
